@@ -1,11 +1,11 @@
-import { mkdir, copyFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
-const require = createRequire(import.meta.url);
-const packageRoot = dirname(require.resolve("stockfish"));
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 const destination = join(process.cwd(), "public", "engine");
 await mkdir(destination, { recursive: true });
+const base = "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/";
 for (const file of ["stockfish-19-lite-single.js", "stockfish-19-lite-single.wasm"]) {
-  await copyFile(join(packageRoot, "bin", file), join(destination, file));
+  const response = await fetch(base + file);
+  if (!response.ok) throw new Error(`Could not download ${file}: HTTP ${response.status}`);
+  await writeFile(join(destination, file), Buffer.from(await response.arrayBuffer()));
 }
-console.log("Stockfish 19 lite single-threaded engine copied.");
+console.log("Downloaded the pinned Stockfish 19.0.2 lite single-threaded browser engine.");
