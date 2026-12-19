@@ -67,6 +67,7 @@ export default function Home() {
   const scanBusyRef = useRef(false);
   const scanFrameRef = useRef<() => Promise<void>>(async () => undefined);
   const currentFenRef = useRef("");
+  const pendingAnalysisFenRef = useRef("");
   const lastPlacementRef = useRef("");
   const candidatePlacementRef = useRef("");
   const candidateCountRef = useRef(0);
@@ -124,6 +125,7 @@ export default function Home() {
           const from = uci.slice(0, 2);
           const to = uci.slice(2, 4);
           const movingPiece = game.get(from as never);
+          if (!movingPiece) throw new Error("Hamle başlangıç karesinde taş bulunamadı");
           const move = game.move({ from, to, promotion: uci[4] || "q" });
           if (!move) return;
           const pieceName = PIECE_NAMES[movingPiece.type] ?? "taşı";
@@ -150,6 +152,13 @@ export default function Home() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!ready || !pendingAnalysisFenRef.current) return;
+    const queuedFen = pendingAnalysisFenRef.current;
+    pendingAnalysisFenRef.current = "";
+    runAnalysis(queuedFen);
+  }, [ready]);
+
   useEffect(() => () => streamRef.current?.getTracks().forEach(track => track.stop()), []);
 
   function runAnalysis(positionFen: string) {
@@ -158,7 +167,8 @@ export default function Home() {
     setScore("—");
     setLines([]);
     if (!ready || !workerRef.current) {
-      setEngineError("Satranç motoru henüz hazırlanıyor.");
+      pendingAnalysisFenRef.current = positionFen;
+      setEngineError("Satranç motoru hazırlanıyor. Hazır olduğunda analiz otomatik başlayacak.");
       return;
     }
     try {
@@ -189,7 +199,6 @@ export default function Home() {
       setTurn(nextTurn);
       setFen(validFen);
       currentFenRef.current = validFen;
-      setScanConfidence(null);
       if (shouldAnalyze && autoAnalyzeRef.current) runAnalysis(validFen);
     } catch {
       setScanError("Tahta okundu ancak geçerli bir satranç pozisyonuna dönüştürülemedi.");
