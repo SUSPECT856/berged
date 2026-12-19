@@ -1,26 +1,28 @@
-# Berged 0.0.3
+# ChessVision
 
-This version is a fresh visual rebuild of the Berged company site.
+ChessVision is a lightweight browser-based chess analysis workspace.
 
-## Goal
-A premium, Apple-inspired scroll-storytelling site for Berged: an AI workspace that brings multiple model ecosystems into one place.
+## Stack
+- Next.js + React + TypeScript
+- Browser screen-capture API (permission-based preview)
+- chess.js for legal chess position handling
+- Stockfish integration planned for review and training workflows
 
-## What changed
-- Full-screen, long-form provider scenes.
-- Sticky storytelling sections that linger on screen instead of flashing through.
-- No fake "ChatGPT family" model dump.
-- Provider-first storytelling: OpenAI, Google, Anthropic, xAI, Mistral, DeepSeek, and an extensible "More models" stage.
-- Dedicated workflow storytelling for One model / Compare / Mix / Debate / Jury.
-- Minimal, premium visual system with lots of whitespace and restrained motion.
-- No external JS libraries beyond Vite.
-
-## Run
+## Run locally
 ```bash
 npm install
 npm run dev
 ```
 
-Open the Vite local URL in your browser.
+Open http://localhost:3000.
 
-## Note
-This is intentionally a marketing/design milestone. No real AI API calls are included yet.
+## Screen preview
+Use **Choose a window to share** and select a window or screen in the browser permission dialog. Sharing begins only after explicit permission and can be stopped at any time.
+
+## Roadmap
+- [x] Initial responsive workspace
+- [x] Permission-based screen preview
+- [ ] FEN / PGN import and position review
+- [ ] Chess rules and position validation
+- [ ] Stockfish analysis for study and post-game review
+- [ ] Optimized image processing and accessibility improvements
