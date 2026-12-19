@@ -48,7 +48,7 @@ export default function Home() {
         setThinking(false);
       }
     };
-    worker.onerror = () => setEngineError("Motor yüklenemedi. Sayfayı yenileyip tekrar dene.");
+    worker.onerror = () => setEngineError("Satranç motoru yüklenemedi. Sayfayı yenileyip tekrar deneyebilirsin.");
     worker.postMessage("uci");
     return () => { worker.postMessage("quit"); worker.terminate(); workerRef.current = null; };
   }, []);
@@ -58,13 +58,13 @@ export default function Home() {
   async function startShare() {
     setShareError("");
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 5, max: 8 } }, audio: false });
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 2, max: 4 } }, audio: false });
       streamRef.current = stream;
       if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play(); }
       setSharing(true);
       stream.getVideoTracks()[0]?.addEventListener("ended", stopShare, { once: true });
     } catch (err) {
-      setShareError(err instanceof Error && err.name === "NotAllowedError" ? "Ekran paylaşımına izin verilmedi veya seçim iptal edildi." : "Ekran paylaşımı başlatılamadı. Chrome veya Edge ile tekrar dene.");
+      setShareError(err instanceof Error && err.name === "NotAllowedError" ? "Ekran paylaşımı iptal edildi veya izin verilmedi." : "Ekran paylaşımı başlatılamadı. Chrome ya da Edge ile tekrar dene.");
     }
   }
 
@@ -79,36 +79,65 @@ export default function Home() {
     setEngineError(""); setBestMove("—"); setScore("—"); setLines([]);
     try {
       const game = new Chess(fen.trim());
-      if (game.isGameOver()) { setEngineError("Bu pozisyon sona ermiş. Başka bir pozisyon yükle."); return; }
-      if (!ready || !workerRef.current) { setEngineError("Satranç motoru hâlâ hazırlanıyor."); return; }
+      if (game.isGameOver()) { setEngineError("Bu pozisyon sona ermiş. Başka bir pozisyon deneyebilirsin."); return; }
+      if (!ready || !workerRef.current) { setEngineError("Satranç motoru henüz hazırlanıyor."); return; }
       fenRef.current = game.fen();
       setThinking(true);
       workerRef.current.postMessage("stop");
       workerRef.current.postMessage(`position fen ${game.fen()}`);
       workerRef.current.postMessage(`go depth ${depth}`);
-    } catch { setEngineError("FEN geçersiz. Pozisyon gösterimini kontrol et."); }
+    } catch { setEngineError("FEN biçimi geçersiz. Pozisyon bilgisini kontrol et."); }
   }
 
-  return <main className="shell">
-    <header className="topbar"><a className="brand" href="#"><span className="brand-mark">C</span><span>chess<span className="brand-light">vision</span></span></a><div className="top-meta"><span className="status-dot"/> ANALYSIS WORKSPACE <span className="version">BETA</span></div></header>
-    <section className="intro"><div className="eyebrow"><span/> CHESS ANALYSIS WORKSPACE</div><h1>See the position.<br/><em>Understand the game.</em></h1><p className="lede">Share a window for a local preview and analyze positions with Stockfish running in your browser.</p></section>
-    <section className="workspace">
-      <div className="panel"><div className="panel-head"><div><span className="step">01</span><h2>Screen preview</h2></div><span className={sharing ? "live-pill active" : "live-pill"}><i/>{sharing ? "SHARING" : "NOT CONNECTED"}</span></div>
-        <div className="preview-wrap"><video ref={videoRef} className={sharing ? "preview-video visible" : "preview-video"} autoPlay muted playsInline/>{!sharing && <div className="empty-preview"><div className="screen-icon"><span/><span/><span/></div><strong>No screen selected</strong><p>Choose the Chess.com window in the browser dialog.</p></div>}</div>
-        <div className="capture-actions"><button className="primary-button" onClick={sharing ? stopShare : startShare}>{sharing ? "Stop sharing" : "Choose a window to share"} <span>↗</span></button><p className="privacy-note">◈ Preview remains in this browser tab. You control screen sharing.</p>{shareError && <p className="error-message">{shareError}</p>}</div>
+  return <main className="app-shell">
+    <aside className="sidebar">
+      <a className="brand" href="#" aria-label="ChessVision ana sayfa"><span className="brand-symbol">+</span><span className="brand-name">Chess<span>Vision</span></span></a>
+      <div className="side-caption">ÇALIŞMA ALANI</div>
+      <nav className="side-nav">
+        <a className="nav-link active" href="#genel"><span className="nav-icon">⌂</span><span>Genel Bakış</span></a>
+        <a className="nav-link" href="#ekran"><span className="nav-icon">▣</span><span>Ekran Önizleme</span></a>
+        <a className="nav-link" href="#analiz"><span className="nav-icon">♟</span><span>Pozisyon Analizi</span></a>
+      </nav>
+      <div className="sidebar-bottom"><div className="engine-mini"><i className={ready ? "online" : ""}/><span><b>Stockfish</b><small>{ready ? "Hazır" : "Yükleniyor"}</small></span></div><div className="side-version">CHESSVISION <span>·</span> BETA</div></div>
+    </aside>
+
+    <section className="main-area" id="genel">
+      <header className="topbar"><div className="breadcrumb">Çalışma Alanı <span>/</span> <b>Genel Bakış</b></div><div className="topbar-right"><span className="secure-label"><i/> Tarayıcı içinde çalışır</span><span className="avatar">CV</span></div></header>
+      <div className="page-content">
+        <section className="welcome">
+          <div><div className="eyebrow"><span/> SATRANÇ ÇALIŞMA ALANI</div><h1>Oyunu daha iyi <em>anla.</em></h1><p>Tahtanı görüntüle, pozisyonlarını incele ve hamlelerini Stockfish ile analiz et.</p></div>
+          <div className="welcome-mark" aria-hidden="true">♞</div>
+        </section>
+
+        <section className="quick-stats">
+          <div className="stat-card"><span className="stat-icon purple">♟</span><div><small>ANALİZ MOTORU</small><strong>{ready ? "Hazır" : "Başlatılıyor"}</strong></div><i className={ready ? "stat-dot on" : "stat-dot"}/></div>
+          <div className="stat-card"><span className="stat-icon pink">▣</span><div><small>EKRAN DURUMU</small><strong>{sharing ? "Paylaşım açık" : "Bağlantı yok"}</strong></div><i className={sharing ? "stat-dot on" : "stat-dot"}/></div>
+          <div className="stat-card"><span className="stat-icon blue">◷</span><div><small>İŞLEM YÜKÜ</small><strong>Yerel analiz</strong></div><span className="stat-hint">Web Worker</span></div>
+        </section>
+
+        <div className="section-heading"><div><span className="section-kicker">ÇALIŞMA MASASI</span><h2>Analiz alanı</h2></div><span className="local-badge"><i/> Veriler tarayıcında kalır</span></div>
+        <section className="workspace">
+          <div className="panel screen-panel" id="ekran">
+            <div className="panel-head"><div className="panel-title"><span className="panel-icon">▣</span><div><h3>Ekran önizleme</h3><p>Paylaşmak istediğin pencereyi seç</p></div></div><span className={sharing ? "status-pill active" : "status-pill"}><i/>{sharing ? "PAYLAŞILIYOR" : "BAĞLI DEĞİL"}</span></div>
+            <div className="preview-wrap"><video ref={videoRef} className={sharing ? "preview-video visible" : "preview-video"} autoPlay muted playsInline/>{!sharing && <div className="empty-preview"><div className="screen-illustration"><span/><i/><i/><i/></div><strong>Henüz bir pencere seçilmedi</strong><p>Önizlemeyi başlatmak için ekran paylaşımını aç.</p></div>}</div>
+            <div className="capture-actions"><button className={sharing ? "secondary-button" : "primary-button"} onClick={sharing ? stopShare : startShare}>{sharing ? "Paylaşımı durdur" : "Pencere seç ve paylaş"} <span>{sharing ? "×" : "↗"}</span></button><p className="privacy-note"><span>⌑</span> Paylaşımı istediğin zaman durdurabilirsin.</p>{shareError && <p className="error-message">{shareError}</p>}</div>
+          </div>
+
+          <aside className="panel analysis-panel" id="analiz">
+            <div className="panel-head"><div className="panel-title"><span className="panel-icon pink-icon">♟</span><div><h3>Pozisyon analizi</h3><p>Bir pozisyonu FEN ile içe aktar</p></div></div><span className="engine-state"><i className={ready ? "on" : ""}/>{ready ? "HAZIR" : "YÜKLENİYOR"}</span></div>
+            <div className="analysis-body"><label htmlFor="fen">POZİSYON (FEN)</label><textarea id="fen" value={fen} onChange={e => { setFen(e.target.value); fenRef.current = e.target.value; }} spellCheck={false}/>
+              <div className="depth-row"><label htmlFor="depth">ANALİZ DERİNLİĞİ</label><span>{depth}</span></div><input id="depth" type="range" min="8" max="20" value={depth} onChange={e => setDepth(Number(e.target.value))}/>
+              <button className="primary-button analyze-button" onClick={analyze} disabled={!ready || thinking}>{thinking ? "Pozisyon inceleniyor…" : "Pozisyonu analiz et"} <span>→</span></button>
+              {engineError && <p className="error-message">{engineError}</p>}
+              <div className="result-block"><div className="result-top"><span>ANALİZ SONUCU</span><span className="result-live"><i/>{thinking ? "HESAPLANIYOR" : "BEKLEMEDE"}</span></div><div className="best-move-label">En iyi hamle</div><strong className="best-move">{thinking && bestMove === "—" ? "Hesaplanıyor…" : bestMove}</strong><div className="score-line"><span>Pozisyon değerlendirmesi</span><b>{score}</b></div></div>
+              {lines.length > 0 && <div className="lines"><div className="lines-title">MOTOR VARYANTLARI</div>{lines.map(line => <div className="line-item" key={line.depth}><span>{line.depth}. seviye</span><b>{line.score}</b><small>{line.pv}</small></div>)}</div>}
+            </div>
+            <div className="engine-row"><span className={ready ? "engine-indicator ready" : "engine-indicator"}/><div><strong>Stockfish 19 · Lite</strong><small>{ready ? "Tarayıcında yerel olarak çalışıyor" : "Motor hazırlanıyor…"}</small></div><span className="engine-tag">WASM</span></div>
+          </aside>
+        </section>
+        <div className="info-note"><span>✦</span><p><b>Bilgi:</b> Ekran önizlemesi şu anda yalnızca görüntüleme içindir. Pozisyon analizi FEN üzerinden çalışır; otomatik tahta ve taş tanıma henüz eklenmedi.</p></div>
+        <footer><span>+ ChessVision <b>2026</b></span><span>Sade, odaklı satranç çalışması.</span></footer>
       </div>
-      <aside className="panel"><div className="panel-head"><div><span className="step">02</span><h2>Position analysis</h2></div><span className="muted-label">{ready ? "ENGINE READY" : "LOADING ENGINE"}</span></div>
-        <div className="analysis-body"><label htmlFor="fen">FEN POSITION</label><textarea id="fen" value={fen} onChange={e => { setFen(e.target.value); fenRef.current = e.target.value; }} spellCheck={false}/>
-          <div className="depth-row"><label htmlFor="depth">SEARCH DEPTH</label><span>{depth}</span></div><input id="depth" type="range" min="8" max="20" value={depth} onChange={e => setDepth(Number(e.target.value))}/>
-          <button className="primary-button analyze-button" onClick={analyze} disabled={!ready || thinking}>{thinking ? "Analyzing…" : "Analyze position"} <span>→</span></button>
-          {engineError && <p className="error-message">{engineError}</p>}
-          <div className="result-block"><div className="result-label">BEST MOVE</div><strong>{thinking && bestMove === "—" ? "Calculating…" : bestMove}</strong><div className="score-line"><span>Evaluation</span><b>{score}</b></div></div>
-          {lines.length > 0 && <div className="lines"><div className="result-label">ENGINE LINES</div>{lines.map(line => <div className="line-item" key={line.depth}><span>D{line.depth}</span><b>{line.score}</b><small>{line.pv}</small></div>)}</div>}
-        </div>
-        <div className="engine-row"><span className={ready ? "engine-indicator ready" : "engine-indicator"}/><div><strong>Stockfish 19 · Lite</strong><small>{ready ? "Running locally in a Web Worker" : "Preparing engine…"}</small></div><span className="engine-tag">WASM</span></div>
-      </aside>
     </section>
-    <div className="notice"><strong>Current stage:</strong> screen preview and Stockfish analysis are active. Automatic board and piece recognition from the shared image is the next stage; positions currently use FEN notation.</div>
-    <footer><span>CHESSVISION <b>© 2026</b></span><span>Screen capture is permission-based. Analysis runs locally in your browser.</span></footer>
   </main>;
 }
