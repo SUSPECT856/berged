@@ -22,6 +22,11 @@ type BoardRecognizer = {
   warmUp: () => void;
   recognize: (source: ImageBitmap) => Promise<BoardScanResult | null>;
 };
+type FenshotModule = {
+  createRecognizer: (options: { modelUrl: string; wasmPaths: string }) => BoardRecognizer;
+  resolveOrientation: (placement: string) => { placement: string };
+  placementToFen: (placement: string, turn: Turn) => string;
+};
 
 const PIECE_NAMES: Record<string, string> = {
   p: "piyonu",
@@ -58,6 +63,7 @@ export default function Home() {
   const streamRef = useRef<MediaStream | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const recognizerRef = useRef<BoardRecognizer | null>(null);
+  const fenshotModuleRef = useRef<FenshotModule | null>(null);
   const scanBusyRef = useRef(false);
   const scanFrameRef = useRef<() => Promise<void>>(async () => undefined);
   const currentFenRef = useRef("");
@@ -174,8 +180,9 @@ export default function Home() {
 
   function applyDetectedPosition(placement: string, nextTurn: Turn, shouldAnalyze: boolean) {
     try {
-      const { placement: normalizedPlacement } = resolveBoardOrientation(placement);
-      const nextFen = composeFen(normalizedPlacement, nextTurn);
+      const module = fenshotModuleRef.current;
+      if (!module) throw new Error("Tanıma modülü hazır değil");
+      const nextFen = module.placementToFen(placement, nextTurn);
       const game = new Chess(nextFen);
       const validFen = game.fen();
       turnRef.current = nextTurn;
@@ -202,6 +209,9 @@ export default function Home() {
         audio: false
       });
       streamRef.current = stream;
+      lastPlacementRef.current = "";
+      candidatePlacementRef.current = "";
+      candidateCountRef.current = 0;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
@@ -223,6 +233,9 @@ export default function Home() {
     streamRef.current = null;
     recognizerRef.current = null;
     scanBusyRef.current = false;
+    lastPlacementRef.current = "";
+    candidatePlacementRef.current = "";
+    candidateCountRef.current = 0;
     if (videoRef.current) videoRef.current.srcObject = null;
     setSharing(false);
     setScanStatus("Ekran paylaşımı durduruldu");
@@ -237,12 +250,14 @@ export default function Home() {
       if (!recognizerRef.current) {
         setScanStatus("Taş tanıma modeli hazırlanıyor…");
         const module = await import("@scoriiu/fenshot");
+        fenshotModuleRef.current = module;
         const recognizer = module.createRecognizer({
           modelUrl: "/models/chess-tiles-v2.onnx",
           wasmPaths: "/ort/"
         });
         recognizerRef.current = recognizer;
         recognizer.warmUp();
+        return;
       }
       setScanStatus("Satranç tahtası taranıyor…");
       const width = video.videoWidth;
@@ -270,8 +285,9 @@ export default function Home() {
         setScanStatus("Tahta bulundu ancak taş tanıma güveni düşük · görüntüyü netleştir");
         return;
       }
-      const normalized = moduleResolve(result.placement);
-      const placement = normalized;
+      const module = fenshotModuleRef.current;
+      if (!module) throw new Error("Tahta tanıma modülü hazır değil");
+      const placement = module.resolveOrientation(result.placement).placement;
       if (placement === candidatePlacementRef.current) {
         candidateCountRef.current += 1;
       } else {
@@ -286,7 +302,7 @@ export default function Home() {
       if (!lastPlacementRef.current) {
         lastPlacementRef.current = placement;
         setScanStatus("Tahta tanındı · ilk hamle sırasını seç");
-        const initialFen = composeFen(placement, turnRef.current);
+        const initialFen = module.placementToFen(placement, turnRef.current);
         setFen(initialFen);
         currentFenRef.current = initialFen;
         if (autoAnalyzeRef.current) runAnalysis(initialFen);
@@ -319,7 +335,9 @@ export default function Home() {
     setTurn(next);
     if (lastPlacementRef.current) {
       try {
-        const nextFen = composeFen(lastPlacementRef.current, next);
+        const module = fenshotModuleRef.current;
+        if (!module) throw new Error("Tahta tanıma modülü hazır değil");
+        const nextFen = module.placementToFen(lastPlacementRef.current, next);
         setFen(nextFen);
         currentFenRef.current = nextFen;
         if (autoAnalyze) runAnalysis(nextFen);
@@ -330,10 +348,9 @@ export default function Home() {
   }
 
   function toggleAutoAnalyze() {
-    setAutoAnalyze(value => {
-      autoAnalyzeRef.current = !value;
-      return !value;
-    });
+    const next = !autoAnalyze;
+    autoAnalyzeRef.current = next;
+    setAutoAnalyze(next);
   }
 
   const boardSquares = fen ? placementToSquares(fen.split(" ")[0]) : [];
@@ -421,11 +438,3 @@ export default function Home() {
   </main>;
 }
 
-// Dynamic import keeps the recognition runtime out of the initial page bundle.
-function resolveBoardOrientation(placement: string) {
-  return { placement };
-}
-
-function composeFen(placement: string, turn: Turn) {
-  return import("@scoriiu/fenshot").then(module => module.placementToFen(placement, turn));
-}
