@@ -13,7 +13,8 @@
     "chess.js": "^1.4.0",
     "next": "^15.4.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "stockfish": "19.0.2"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
