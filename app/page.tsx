@@ -114,6 +114,8 @@ export default function Home() {
   const scanFrameRef = useRef<() => Promise<void>>(async () => undefined);
   const currentFenRef = useRef("");
   const analyzingFenRef = useRef("");
+  const analysisActiveRef = useRef(false);
+  const suppressNextBestMoveRef = useRef(false);
   const pendingAnalysisFenRef = useRef("");
   const lastPlacementRef = useRef("");
   const candidatePlacementRef = useRef("");
@@ -177,6 +179,24 @@ export default function Home() {
 
       if (msg.startsWith("bestmove ")) {
         const uci = msg.split(" ")[1];
+        if (suppressNextBestMoveRef.current) {
+          suppressNextBestMoveRef.current = false;
+          analysisActiveRef.current = false;
+          analyzingFenRef.current = "";
+          setThinking(false);
+          const queuedFen = pendingAnalysisFenRef.current;
+          pendingAnalysisFenRef.current = "";
+          if (queuedFen && turnRef.current === playerColorRef.current && playerColorRef.current) {
+            currentFenRef.current = queuedFen;
+            analyzingFenRef.current = queuedFen;
+            analysisActiveRef.current = true;
+            setThinking(true);
+            worker.postMessage(`position fen ${queuedFen}`);
+            worker.postMessage(`go movetime ${searchMsRef.current}`);
+          }
+          return;
+        }
+        analysisActiveRef.current = false;
         setThinking(false);
         if (!uci || uci === "0000" || uci === "(none)" ||
             !analyzingFenRef.current || analyzingFenRef.current !== currentFenRef.current ||
@@ -229,15 +249,37 @@ export default function Home() {
       }
       const validFen = game.fen();
       currentFenRef.current = validFen;
+      if (analysisActiveRef.current) {
+        pendingAnalysisFenRef.current = validFen;
+        suppressNextBestMoveRef.current = true;
+        analyzingFenRef.current = "";
+        setThinking(true);
+        workerRef.current.postMessage("stop");
+        return;
+      }
+      pendingAnalysisFenRef.current = "";
       analyzingFenRef.current = validFen;
+      analysisActiveRef.current = true;
       setThinking(true);
-      workerRef.current.postMessage("stop");
       workerRef.current.postMessage(`position fen ${validFen}`);
       workerRef.current.postMessage(`go movetime ${searchMsRef.current}`);
     } catch {
       setEngineError("Pozisyon geçersiz. Tahta yeniden taranmalı.");
       setThinking(false);
     }
+  }
+
+  function cancelCurrentAnalysis() {
+    pendingAnalysisFenRef.current = "";
+    analyzingFenRef.current = "";
+    if (analysisActiveRef.current) {
+      suppressNextBestMoveRef.current = true;
+      workerRef.current?.postMessage("stop");
+    }
+    setBestMove(null);
+    setThinking(false);
+    setScore("—");
+    setLines([]);
   }
 
   function acceptInitialTurn(choice: "me" | "opponent") {
@@ -255,12 +297,7 @@ export default function Home() {
       setScanStatus("Senin sıran · hızlı analiz başlıyor");
       if (autoAnalyzeRef.current) runAnalysis(nextFen);
     } else {
-      analyzingFenRef.current = "";
-      workerRef.current?.postMessage("stop");
-      setBestMove(null);
-      setThinking(false);
-      setScore("—");
-      setLines([]);
+      cancelCurrentAnalysis();
       setScanStatus("Rakibin sırası · sana ait hamle bekleniyor");
     }
   }
@@ -284,6 +321,8 @@ export default function Home() {
       playerColorRef.current = null;
       turnRef.current = null;
       analyzingFenRef.current = "";
+      analysisActiveRef.current = false;
+      suppressNextBestMoveRef.current = false;
       setPlayerColor(null);
       setTurn(null);
       setFen("");
@@ -318,6 +357,10 @@ export default function Home() {
     turnRef.current = null;
     analyzingFenRef.current = "";
     pendingAnalysisFenRef.current = "";
+    if (analysisActiveRef.current) {
+      suppressNextBestMoveRef.current = true;
+      workerRef.current?.postMessage("stop");
+    }
     if (videoRef.current) videoRef.current.srcObject = null;
     setSharing(false);
     setPlayerColor(null);
@@ -419,13 +462,7 @@ export default function Home() {
         if (!mover) {
           turnRef.current = null;
           setTurn(null);
-          analyzingFenRef.current = "";
-          pendingAnalysisFenRef.current = "";
-          workerRef.current?.postMessage("stop");
-          setBestMove(null);
-          setThinking(false);
-          setScore("—");
-          setLines([]);
+          cancelCurrentAnalysis();
           const safeFen = module.placementToFen(placement, playerColorRef.current ?? "w");
           currentFenRef.current = safeFen;
           setFen(safeFen);
@@ -443,13 +480,7 @@ export default function Home() {
           if (autoAnalyzeRef.current) runAnalysis(nextFen);
           else setScanStatus("Senin sıran · otomatik analiz kapalı");
         } else {
-          analyzingFenRef.current = "";
-          pendingAnalysisFenRef.current = "";
-          workerRef.current?.postMessage("stop");
-          setBestMove(null);
-          setThinking(false);
-          setScore("—");
-          setLines([]);
+          cancelCurrentAnalysis();
           setScanStatus("Rakibin sırası · rakip için öneri gösterilmiyor");
         }
       } else {
