@@ -1,12 +1,19 @@
 import { copyFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
-const source = join(process.cwd(), "node_modules", "stockfish", "bin");
-const destination = join(process.cwd(), "public", "engine");
-await mkdir(destination, { recursive: true });
+const root = process.cwd();
+const tasks = [
+  ["node_modules/stockfish/bin/stockfish-19-lite-single.js", "public/engine/stockfish-19-lite-single.js"],
+  ["node_modules/stockfish/bin/stockfish-19-lite-single.wasm", "public/engine/stockfish-19-lite-single.wasm"],
+  ["node_modules/@scoriiu/fenshot/model/chess-tiles-v2.onnx", "public/models/chess-tiles-v2.onnx"],
+  ["node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs", "public/ort/ort-wasm-simd-threaded.mjs"],
+  ["node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm", "public/ort/ort-wasm-simd-threaded.wasm"]
+];
 
-for (const file of ["stockfish-19-lite-single.js", "stockfish-19-lite-single.wasm"]) {
-  await copyFile(join(source, file), join(destination, file));
+for (const [, target] of tasks) {
+  await mkdir(join(root, target, ".."), { recursive: true });
 }
-
-console.log("Copied Stockfish 19.0.2 lite single-threaded browser engine.");
+for (const [source, target] of tasks) {
+  await copyFile(join(root, source), join(root, target));
+}
+console.log("ChessVision engine and board-recognition assets are ready.");
