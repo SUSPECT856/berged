@@ -1,4 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
-export const metadata: Metadata = { title: "Plus On AI", description: "Plus On — kişisel yapay zekâ asistanın." };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="tr"><body>{children}</body></html>; }
+import { IntroAnimation } from "@/components/intro-animation";
+
+export const metadata: Metadata = { title: "Plus On", description: "Plus On." };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang="tr"><body><IntroAnimation />{children}</body></html>;
+}
