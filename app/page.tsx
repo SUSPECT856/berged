@@ -223,7 +223,6 @@ export default function Home() {
           <button className="new-chat" onClick={newChat}>
             <span className="new-chat-icon"><Plus size={17} /></span>
             <span>Yeni sohbet</span>
-            <span className="new-chat-shortcut">N</span>
           </button>
         </div>
 
