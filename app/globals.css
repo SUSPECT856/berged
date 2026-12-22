@@ -270,3 +270,64 @@ kbd { padding: 2px 5px; border: 1px solid rgba(255,255,255,.1); border-radius: 4
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Opening sequence — tuned to the same restrained rose palette */
+.intro-screen {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--canvas);
+  isolation: isolate;
+}
+.intro-wordmark {
+  display: flex;
+  align-items: center;
+  gap: .22em;
+  color: var(--text);
+  font: 800 clamp(54px, 10vw, 104px)/1 Manrope, sans-serif;
+  letter-spacing: -.065em;
+  opacity: 1;
+  transition: opacity .28s ease, transform .28s ease;
+}
+.intro-wordmark span:last-child { color: var(--rose); }
+.intro-wordmark-enter { animation: intro-wordmark-enter .9s cubic-bezier(.16,.8,.25,1) both; }
+@keyframes intro-wordmark-enter {
+  0% { opacity: 0; transform: translateY(22px) scale(.9); filter: blur(9px); }
+  55% { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.intro-wordmark-fade { animation: intro-wordmark-fade-out .28s ease forwards !important; transition: none !important; }
+@keyframes intro-wordmark-fade-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(.97); }
+}
+.intro-plus-wipe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14vmin;
+  height: 14vmin;
+  transform: translate(-50%,-50%) scale(.12);
+  transform-origin: center;
+  animation: intro-plus-expand 1.6s cubic-bezier(.4,0,.2,1) .28s forwards;
+}
+.intro-plus-wipe::before, .intro-plus-wipe::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  border-radius: 999px;
+  background: var(--rose);
+  content: "";
+  transform: translate(-50%,-50%);
+}
+.intro-plus-wipe::before { width: 100%; height: 100%; clip-path: inset(40% 0 40% 0 round 999px); }
+.intro-plus-wipe::after { width: 19%; height: 100%; }
+@keyframes intro-plus-expand {
+  0% { transform: translate(-50%,-50%) scale(.12); }
+  100% { transform: translate(-50%,-50%) scale(72); }
+}
