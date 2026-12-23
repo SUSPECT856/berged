@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { IntroAnimation } from "@/components/intro-animation";
 
 export const metadata: Metadata = {
   title: "Plus On",
@@ -11,7 +10,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="tr">
       <body>
-        <IntroAnimation />
         {children}
       </body>
     </html>
