@@ -7,9 +7,9 @@ type Message = { role: "user" | "assistant"; content: string };
 type Chat = { id: string; title: string; messages: Message[]; updatedAt: number };
 
 const suggestions = [
-  "Bir proje fikri geliştirelim",
-  "Merak ettiğim bir konuyu anlat",
-  "Bir metin hazırlamama yardım et",
+  { label: "Bilgi edin", prompt: "Merak ettiğim bir konuyu açıkla." },
+  { label: "Bir fikir geliştir", prompt: "Benimle yeni bir proje fikri geliştirelim." },
+  { label: "Yaz veya düzenle", prompt: "Bir metin yazmama veya düzenlememe yardım et." },
 ];
 
 function makeChat(): Chat {
@@ -149,10 +149,11 @@ export default function Home() {
 
       <section className="workspace">
         <header className="topbar">
-          <button className="icon-button menu-button" onClick={() => setMobileOpen(true)} aria-label="Menüyü aç"><Menu size={19} /></button>
+          <button className="icon-button menu-button" onClick={() => setMobileOpen(true)} aria-label="Menüyü aç"><Menu size={21} /></button>
           {!sidebarOpen && <button className="icon-button desktop-menu-button" onClick={() => setSidebarOpen(true)} aria-label="Kenar çubuğunu aç"><Menu size={19} /></button>}
           <div className="topbar-title">{messages.length ? active?.title : "Yeni sohbet"}</div>
-          <div className="topbar-wordmark">PLUS ON</div>
+          <div className="topbar-wordmark"><span className="topbar-spark">✦</span> Plus On</div>
+          <button className="icon-button topbar-action" onClick={newChat} aria-label="Yeni sohbet"><MessageSquare size={20} /></button>
         </header>
 
         <div className="chat-scroll">
@@ -162,7 +163,7 @@ export default function Home() {
               <h1>Bugün ne yapmak istersin?</h1>
               <p>Bir şey sor. Bir fikir paylaş. Birlikte ilerleyelim.</p>
               <div className="suggestions">
-                {suggestions.map((suggestion) => <button key={suggestion} onClick={() => send(suggestion)}>{suggestion}<span>↗</span></button>)}
+                {suggestions.map((suggestion) => <button key={suggestion.label} onClick={() => send(suggestion.prompt)}>{suggestion.label}<span>↗</span></button>)}
               </div>
             </div>
           ) : (
