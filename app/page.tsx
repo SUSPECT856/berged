@@ -1,174 +1,22 @@
 "use client";
-
-import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Check, Copy, Menu, MessageSquare, Plus, Trash2, X, Sparkles, Compass, PenLine, Lightbulb } from "lucide-react";
-
-type Message = { role: "user" | "assistant"; content: string };
-type Chat = { id: string; title: string; messages: Message[]; updatedAt: number };
-
-const suggestions = [
-  { label: "Bir konuyu keşfet", detail: "Karmaşık bir şeyi anlaşılır hale getir", prompt: "Merak ettiğim bir konuyu açık ve anlaşılır şekilde anlat.", icon: Compass },
-  { label: "Bir fikir tasarla", detail: "Aklımdaki fikri birlikte geliştirelim", prompt: "Benimle yeni ve özgün bir proje fikri geliştirelim.", icon: Lightbulb },
-  { label: "Kelimelere dök", detail: "Yaz, düzenle veya yeni bir başlangıç yap", prompt: "Bir metin oluşturmama veya düzenlememe yardım et.", icon: PenLine },
-];
-
-function makeChat(): Chat {
-  return { id: crypto.randomUUID(), title: "Yeni sohbet", messages: [], updatedAt: Date.now() };
-}
-
-export default function Home() {
-  const [chats, setChats] = useState<Chat[]>([]);
-  const [activeId, setActiveId] = useState("");
-  const [input, setInput] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [copied, setCopied] = useState(-1);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const active = chats.find((chat) => chat.id === activeId);
-  const messages = active?.messages ?? [];
-
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("pluson-chats") || "[]") as Chat[];
-      if (Array.isArray(saved) && saved.length) {
-        const valid = saved.filter((chat) => chat && typeof chat.id === "string" && Array.isArray(chat.messages));
-        if (valid.length) { setChats(valid); setActiveId(valid[0].id); setHydrated(true); return; }
-      }
-    } catch {}
-    const first = makeChat(); setChats([first]); setActiveId(first.id); setHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try { localStorage.setItem("pluson-chats", JSON.stringify(chats)); } catch {}
-  }, [chats, hydrated]);
-
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages.length, busy]);
-
-  function newChat() {
-    const chat = makeChat(); setChats((current) => [chat, ...current]); setActiveId(chat.id);
-    setInput(""); setMobileOpen(false); requestAnimationFrame(() => textareaRef.current?.focus());
-  }
-
-  function updateMessages(id: string, next: Message[]) {
-    setChats((current) => current.map((chat) => chat.id === id ? {
-      ...chat, messages: next,
-      title: chat.messages.length ? chat.title : (next.find((item) => item.role === "user")?.content.slice(0, 38) || "Yeni sohbet"),
-      updatedAt: Date.now(),
-    } : chat));
-  }
-
-  async function send(text = input) {
-    const value = text.trim();
-    if (!value || busy || !activeId) return;
-    const id = activeId; const next = [...messages, { role: "user" as const, content: value }];
-    updateMessages(id, next); setInput("");
-    if (textareaRef.current) textareaRef.current.style.height = "auto";
-    setBusy(true);
-    try {
-      const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: next }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Bir hata oluştu.");
-      if (typeof data.reply !== "string") throw new Error("Geçerli bir yanıt alınamadı.");
-      updateMessages(id, [...next, { role: "assistant", content: data.reply }]);
-    } catch (error) {
-      updateMessages(id, [...next, { role: "assistant", content: "Yanıt alınamadı. " + (error instanceof Error ? error.message : "Lütfen yeniden dene.") }]);
-    } finally { setBusy(false); }
-  }
-
-  function removeChat(id: string) {
-    const remaining = chats.filter((chat) => chat.id !== id);
-    if (!remaining.length) { const fresh = makeChat(); setChats([fresh]); setActiveId(fresh.id); }
-    else { setChats(remaining); if (activeId === id) setActiveId(remaining[0].id); }
-  }
-
-  async function copyMessage(text: string, index: number) {
-    try { await navigator.clipboard.writeText(text); setCopied(index); window.setTimeout(() => setCopied(-1), 1300); } catch {}
-  }
-
-  return (
-    <main className="app-shell">
-      <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : "sidebar-hidden"} ${mobileOpen ? "sidebar-mobile-open" : ""}`}>
-        <div className="sidebar-head">
-          <a className="wordmark" href="/" aria-label="Plus On ana sayfa"><span className="wordmark-plus">+</span><span>Plus On</span></a>
-          <button className="mobile-close icon-button" onClick={() => setMobileOpen(false)} aria-label="Menüyü kapat"><X size={18} /></button>
-        </div>
-        <button className="new-chat-button" onClick={newChat}><Plus size={17} /><span>Yeni sohbet</span></button>
-        <div className="history-label">GEÇMİŞ</div>
-        <div className="chat-history">
-          {chats.slice().sort((a,b) => b.updatedAt-a.updatedAt).map((chat) => (
-            <div className={`chat-row ${chat.id === activeId ? "chat-row-active" : ""}`} key={chat.id}>
-              <button className="chat-open" onClick={() => { setActiveId(chat.id); setMobileOpen(false); }}><MessageSquare size={15} /><span>{chat.title}</span></button>
-              <button className="chat-delete" onClick={() => removeChat(chat.id)} aria-label="Sohbeti sil" title="Sohbeti sil"><Trash2 size={14} /></button>
-            </div>
-          ))}
-        </div>
-        <div className="sidebar-foot"><span className="status-dot" /> Bu cihazda saklanır</div>
-      </aside>
-
-      <section className="workspace">
-        <header className="topbar">
-          <button className="icon-button menu-button" onClick={() => setMobileOpen(true)} aria-label="Menüyü aç"><Menu size={21} /></button>
-          {!sidebarOpen && <button className="icon-button desktop-menu-button" onClick={() => setSidebarOpen(true)} aria-label="Kenar çubuğunu aç"><Menu size={19} /></button>}
-          <div className="topbar-title">{messages.length ? active?.title : "Yeni sohbet"}</div>
-          <div className="topbar-context"><span className="context-pulse" /> DÜŞÜNCE ALANI <span className="context-divider">/</span> 01</div>
-          <button className="icon-button topbar-action" onClick={newChat} aria-label="Yeni sohbet"><Plus size={20} /></button>
-        </header>
-
-        <div className="chat-scroll">
-          {messages.length === 0 ? (
-            <div className="welcome">
-              <div className="welcome-copy">
-                <div className="eyebrow"><Sparkles size={13} /> FİKRİNİN DEVAMINI GETİR</div>
-                <h1>Her şey bir<br /><em>merakla</em> başlar<span className="heading-period">.</span></h1>
-                <p>Aklındaki soruyu, yarım kalan fikri ya da yeni bir başlangıcı buraya bırak.</p>
-                <div className="suggestions">
-                  {suggestions.map((suggestion, index) => {
-                    const Icon = suggestion.icon;
-                    return <button key={suggestion.label} onClick={() => send(suggestion.prompt)}>
-                      <span className="suggestion-icon"><Icon size={17} /></span>
-                      <span className="suggestion-copy"><strong>{suggestion.label}</strong><small>{suggestion.detail}</small></span>
-                      <span className="suggestion-number">0{index + 1}</span>
-                    </button>;
-                  })}
-                </div>
-              </div>
-              <div className="orbit-art" aria-hidden="true">
-                <div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit orbit-three" />
-                <div className="orbit-core"><span>+</span></div><i className="orbit-node node-one" /><i className="orbit-node node-two" /><i className="orbit-node node-three" />
-                <span className="orbit-caption">IDEA / IN MOTION</span>
-              </div>
-            </div>
-          ) : (
-            <div className="messages">
-              {messages.map((message, index) => (
-                <article className={`message message-${message.role}`} key={`${activeId}-${index}`}>
-                  <div className="message-name">{message.role === "assistant" ? <><span className="assistant-mark">+</span> Plus On</> : "SEN"}</div>
-                  <div className="message-content">{message.content}</div>
-                  {message.role === "assistant" && <button className="copy-button" onClick={() => copyMessage(message.content,index)}>{copied === index ? <Check size={14} /> : <Copy size={14} />}{copied === index ? "Kopyalandı" : "Kopyala"}</button>}
-                </article>
-              ))}
-              {busy && <article className="message message-assistant"><div className="message-name"><span className="assistant-mark">+</span> Plus On</div><div className="typing"><i /><i /><i /></div></article>}
-              <div ref={bottomRef} />
-            </div>
-          )}
-        </div>
-
-        <div className="composer-area">
-          <form className="composer" onSubmit={(event) => { event.preventDefault(); send(); }}>
-            <span className="composer-plus">+</span>
-            <textarea ref={textareaRef} value={input} rows={1} placeholder="Aklından geçenleri yaz..." aria-label="Mesaj yaz"
-              onChange={(event) => { setInput(event.target.value); event.currentTarget.style.height = "auto"; event.currentTarget.style.height = `${Math.min(event.currentTarget.scrollHeight, 160)}px`; }}
-              onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }} />
-            <button className="send-button" disabled={!input.trim() || busy} aria-label="Gönder"><ArrowUp size={19} /></button>
-          </form>
-          <div className="composer-note">PLUS ON · Birlikte düşün, birlikte üret.</div>
-        </div>
-      </section>
-      {mobileOpen && <button className="mobile-backdrop" onClick={() => setMobileOpen(false)} aria-label="Menüyü kapat" />}
-    </main>
-  );
+import { useEffect, useMemo, useState } from "react";
+type Question={text:string;options:string[];correct:number};
+const starter:Question[]=[{text:"Türkiye'nin başkenti neresidir?",options:["İstanbul","Ankara","İzmir","Bursa"],correct:1}];
+export default function Home(){
+ const [intro,setIntro]=useState(false); const [screen,setScreen]=useState<"home"|"create"|"join"|"host"|"waiting">("home");
+ const [title,setTitle]=useState("Genel Kültür Yarışması"); const [questions,setQuestions]=useState<Question[]>(starter); const [code,setCode]=useState(""); const [joinCode,setJoinCode]=useState(""); const [name,setName]=useState(""); const [questionText,setQuestionText]=useState(""); const [opts,setOpts]=useState(["","","",""]); const [correct,setCorrect]=useState(0);
+ useEffect(()=>{if(!sessionStorage.getItem("poq-intro-seen")){setIntro(true);const t=setTimeout(()=>{setIntro(false);sessionStorage.setItem("poq-intro-seen","1")},2600);return()=>clearTimeout(t)}},[]);
+ const createCode=()=>{setCode(String(Math.floor(100000+Math.random()*900000)));setScreen("host")};
+ const addQuestion=()=>{if(!questionText.trim()||opts.some(x=>!x.trim()))return;setQuestions(q=>[...q,{text:questionText,options:opts,correct}]);setQuestionText("");setOpts(["","","",""]);setCorrect(0)};
+ return <main className="shell">
+ {intro&&<div className="intro"><div className="intro-word"><span className="p">P</span><span>LUS </span><span className="o">O</span><span>N </span><span className="q">Q</span><span>UIZ</span></div><div className="intro-sub">SINIFIN OYUNU BAŞLIYOR</div></div>}
+ <header className="top"><button className="brand" onClick={()=>setScreen("home")}><span className="brand-mark">POQ</span><span>PLUS ON <b>QUIZ</b></span></button><div className="top-right"><span className="live-dot"/> SINIF MODU</div></header>
+ {screen==="home"&&<section className="hero"><div className="hero-copy"><div className="eyebrow"><span>✦</span> BİLGİ YARIŞMASI, YENİ NESİL</div><h1>Bilgini göster.<br/><em>Oyuna katıl.</em></h1><p>Sınıf arkadaşlarınla yarış, puanları topla ve günün şampiyonu ol. Eğlence şimdi başlıyor!</p><div className="actions"><button className="primary" onClick={()=>setScreen("create")}>＋ Yarışma oluştur</button><button className="secondary" onClick={()=>setScreen("join")}>Oyuna katıl <span>↗</span></button></div><div className="mini-proof"><span className="avatar-stack"><i>🧑‍🎓</i><i>👩‍🎓</i><i>🧑‍🏫</i></span><span>Birlikte öğren, birlikte yarış.</span></div></div><div className="hero-art"><div className="float-chip chip-one">⚡ HIZLI CEVAP</div><div className="float-chip chip-two">🏆 ŞAMPİYON</div><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="quiz-card"><div className="card-top"><span>POQ ARENA</span><span className="card-live">● LIVE</span></div><div className="question-mark">?</div><div className="card-question">Hazır mısın<br/>bilgini test etmeye?</div><div className="answer-grid"><span className="ans pink">A</span><span className="ans blue">B</span><span className="ans yellow">C</span><span className="ans green">D</span></div><div className="card-foot"><span>✦ 4 seçenek</span><span>⏱ 20 sn</span></div></div><span className="spark spark-a">✦</span><span className="spark spark-b">✧</span></div></section>}
+ {screen==="home"&&<section className="below"><div><span className="section-kicker">NASIL OYNANIR?</span><h2>Üç adımda <em>başla.</em></h2></div><div className="steps"><article><b>01</b><span className="step-icon">✍️</span><h3>Yarışmanı hazırla</h3><p>Sorularını ekle, doğru cevapları seç.</p></article><article><b>02</b><span className="step-icon">📱</span><h3>Kodu paylaş</h3><p>Arkadaşların telefonlarından katılsın.</p></article><article><b>03</b><span className="step-icon">🏆</span><h3>Yarış ve kazan</h3><p>Hızlı cevapla, puanları topla.</p></article></div></section>}
+ {screen==="create"&&<section className="panel"><button className="back" onClick={()=>setScreen("home")}>← Ana sayfa</button><div className="panel-head"><span className="section-kicker">YENİ OYUN</span><h1>Yarışmanı <em>oluştur.</em></h1><p>Başlık ekle, sorularını hazırla ve sınıfı oyuna çağır.</p></div><label className="field-label">YARIŞMA ADI<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={60}/></label><div className="question-builder"><div className="builder-title"><h2>Sorular</h2><span>{questions.length} soru eklendi</span></div>{questions.map((q,i)=><div className="saved-question" key={i}><b>{String(i+1).padStart(2,"0")}</b><span>{q.text}</span><small>✓ {q.options[q.correct]}</small></div>)}<div className="new-question"><label className="field-label">YENİ SORU<input value={questionText} onChange={e=>setQuestionText(e.target.value)} placeholder="Sorunu buraya yaz..."/></label><div className="option-editor">{opts.map((o,i)=><label className={"option-input opt-"+i} key={i}><b>{String.fromCharCode(65+i)}</b><input value={o} onChange={e=>setOpts(old=>old.map((v,j)=>j===i?e.target.value:v))} placeholder={"Seçenek "+String.fromCharCode(65+i)}/><input aria-label="Doğru cevap" type="radio" checked={correct===i} onChange={()=>setCorrect(i)}/></label>)}</div><button className="secondary small" onClick={addQuestion}>＋ Soruyu ekle</button></div></div><button className="primary wide" disabled={!title.trim()||questions.length===0} onClick={createCode}>Yarışmayı başlat <span>→</span></button></section>}
+ {screen==="host"&&<section className="panel host-panel"><button className="back" onClick={()=>setScreen("create")}>← Düzenlemeye dön</button><div className="panel-head"><span className="section-kicker">SUNUCU EKRANI</span><h1>{title}</h1><p>Bu oyun kodunu sınıf ekranında göster.</p></div><div className="game-code"><span>OYUN KODU</span><strong>{code}</strong><button onClick={()=>navigator.clipboard?.writeText(code)}>Kodu kopyala</button></div><div className="host-info"><div><b>{questions.length}</b><span>SORU</span></div><div><b>20 sn</b><span>SORU SÜRESİ</span></div><div><b>∞</b><span>KATILIMCI</span></div></div><div className="notice">✦ Katılımcıların telefonlarından <b>Oyuna katıl</b> bölümüne girip kodu yazması gerekiyor. Gerçek zamanlı oda bağlantısı bir sonraki kurulum adımında eklenecek.</div><button className="secondary wide" onClick={()=>setScreen("home")}>Ana sayfaya dön</button></section>}
+ {screen==="join"&&<section className="panel join-panel"><button className="back" onClick={()=>setScreen("home")}>← Ana sayfa</button><div className="join-emoji">🎮</div><div className="panel-head"><span className="section-kicker">OYUNA KATIL</span><h1>Sıra sende!</h1><p>Öğretmeninin paylaştığı oyun kodunu gir.</p></div><label className="field-label">OYUN KODU<input className="code-input" inputMode="numeric" maxLength={6} value={joinCode} onChange={e=>setJoinCode(e.target.value.replace(/\D/g,""))} placeholder="000 000"/></label><label className="field-label">OYUNCU ADI<input value={name} onChange={e=>setName(e.target.value)} placeholder="Adını yaz"/></label><button className="primary wide" disabled={joinCode.length!==6||!name.trim()} onClick={()=>setScreen("waiting")}>Oyuna katıl →</button>{screen==="join"&&<small className="muted">Henüz aktif bir oyun kodun yoksa sunucundan iste.</small>}</section>}
+ {screen==="waiting"&&<section className="panel join-panel"><div className="join-emoji">🚀</div><div className="panel-head"><span className="section-kicker">KATILIM TALEBİ</span><h1>Hazırsın, {name}!</h1><p><b>{joinCode}</b> kodlu oyun için arayüz hazır. Oda bağlantısı etkinleştirildiğinde sunucuya otomatik katılacaksın.</p></div><button className="secondary wide" onClick={()=>setScreen("home")}>Ana sayfa</button></section>}
+ <footer><span className="footer-logo">POQ</span><span>PLUS ON QUIZ · BİLGİ EĞLENCEYE DÖNÜŞÜR.</span><span>© 2026</span></footer>
+ </main>
 }
