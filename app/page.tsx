@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 type Question={text:string;options:string[];correct:number};
 const starter:Question[]=[{text:"Türkiye'nin başkenti neresidir?",options:["İstanbul","Ankara","İzmir","Bursa"],correct:1}];
 export default function Home(){
- const [intro,setIntro]=useState(false); const [screen,setScreen]=useState<"home"|"create"|"join"|"host"|"waiting">("home");
+ const [intro,setIntro]=useState(true); const [introStage,setIntroStage]=useState<"title"|"fall"|"poq">("title"); const [screen,setScreen]=useState<"home"|"create"|"join"|"host"|"waiting">("home");
  const [title,setTitle]=useState("Genel Kültür Yarışması"); const [questions,setQuestions]=useState<Question[]>(starter); const [code,setCode]=useState(""); const [joinCode,setJoinCode]=useState(""); const [name,setName]=useState(""); const [questionText,setQuestionText]=useState(""); const [opts,setOpts]=useState(["","","",""]); const [correct,setCorrect]=useState(0);
  useEffect(()=>{if(sessionStorage.getItem("poq-intro-seen")){setIntro(false);return}const a=setTimeout(()=>setIntroStage("fall"),1050);const b=setTimeout(()=>setIntroStage("poq"),2150);const d=setTimeout(()=>{setIntro(false);sessionStorage.setItem("poq-intro-seen","1")},3900);return()=>{clearTimeout(a);clearTimeout(b);clearTimeout(d)}},[]);
  const createCode=()=>{setCode(String(Math.floor(100000+Math.random()*900000)));setScreen("host")};
