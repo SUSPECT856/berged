@@ -113,3 +113,28 @@ button:focus-visible, textarea:focus-visible { outline:2px solid var(--accent); 
 }
 @media (max-width:360px) { .welcome h1 { font-size:27px; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+
+
+/* Mobile home: open space first, quick actions close to the composer */
+.topbar-action { display:none; }
+.topbar-spark { color:#8fb9ff; font-size:15px; }
+@media (max-width:700px) {
+  .topbar { height:62px; flex-basis:62px; gap:12px; padding:0 17px; border-bottom:0; }
+  .topbar .menu-button { width:42px; height:42px; border:1px solid #454548; border-radius:50%; background:#29292b; color:#f1f1f1; }
+  .topbar-title { display:none; }
+  .topbar-wordmark { display:flex; height:42px; align-items:center; gap:9px; margin:0 auto 0 0; padding:0 16px; border:1px solid #414247; border-radius:24px; background:#292d34; color:#a9c9ff; font-size:13px; font-weight:600; letter-spacing:0; }
+  .topbar-spark { font-size:17px; }
+  .topbar-action { display:grid; width:42px; height:42px; border:1px solid #454548; border-radius:50%; background:#29292b; color:#f1f1f1; }
+  .chat-scroll { padding:12px 22px 0; }
+  .welcome { width:100%; align-items:flex-start; justify-content:flex-end; margin:auto 0 0; padding:0 0 18px; text-align:left; }
+  .welcome-mark, .welcome h1, .welcome p { display:none; }
+  .suggestions { width:100%; flex-direction:column; align-items:stretch; gap:8px; }
+  .suggestions button { min-height:42px; justify-content:flex-start; padding:0 1px; border:0; border-radius:0; background:transparent; color:#d0d0d0; font-size:14px; }
+  .suggestions button span { display:none; }
+  .suggestions button:hover { border:0; background:transparent; color:#fff; }
+  .composer-area { width:calc(100% - 28px); padding:5px 0 max(14px,env(safe-area-inset-bottom)); }
+  .composer { min-height:58px; align-items:center; gap:10px; padding:8px 9px 8px 17px; border-radius:30px; background:#29292b; border-color:#414143; }
+  .composer textarea { min-height:28px; padding:5px 0; font-size:14px; }
+  .send-button { width:39px; height:39px; border-radius:50%; }
+  .composer-note { display:none; }
+}
