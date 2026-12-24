@@ -3,7 +3,7 @@
 
 
 /* The stage class and intro-word are on the same element, so center that element itself. */
-.intro-word.stage-poq{position:absolute;left:50%;top:50%;display:flex;align-items:center;justify-content:center;gap:.16em;width:max-content;margin:0;padding:0;letter-spacing:0;transform:translate(-50%,-50%);}
+.intro-word.stage-poq{position:absolute;left:calc(50% + 10px);top:50%;display:flex;align-items:center;justify-content:center;gap:.16em;width:max-content;margin:0;padding:0;letter-spacing:0;transform:translate(-50%,-50%);}
 .intro-word.stage-poq .fall,.intro-word.stage-poq .space{display:none;width:0;max-width:0;}
 .intro-word.stage-poq .keep{display:block;transform:none;margin:0;padding:0;}
 @keyframes poq-expand{0%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-50%) scale(18);opacity:0}}
