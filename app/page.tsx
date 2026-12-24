@@ -5,7 +5,7 @@ const starter:Question[]=[{text:"Türkiye'nin başkenti neresidir?",options:["İ
 export default function Home(){
  const [intro,setIntro]=useState(true); const [introStage,setIntroStage]=useState<"title"|"fall"|"poq">("title"); const [screen,setScreen]=useState<"home"|"create"|"join"|"host"|"waiting">("home");
  const [title,setTitle]=useState("Genel Kültür Yarışması"); const [questions,setQuestions]=useState<Question[]>(starter); const [code,setCode]=useState(""); const [joinCode,setJoinCode]=useState(""); const [name,setName]=useState(""); const [questionText,setQuestionText]=useState(""); const [opts,setOpts]=useState(["","","",""]); const [correct,setCorrect]=useState(0);
- useEffect(()=>{if(sessionStorage.getItem("poq-intro-seen")){setIntro(false);return}const a=setTimeout(()=>setIntroStage("fall"),800);const b=setTimeout(()=>setIntroStage("poq"),2550);const d=setTimeout(()=>{setIntro(false);sessionStorage.setItem("poq-intro-seen","1")},4250);return()=>{clearTimeout(a);clearTimeout(b);clearTimeout(d)}},[]);
+ useEffect(()=>{if(sessionStorage.getItem("poq-intro-seen")){setIntro(false);return}const a=setTimeout(()=>setIntroStage("fall"),800);const b=setTimeout(()=>setIntroStage("poq"),2360);const d=setTimeout(()=>{setIntro(false);sessionStorage.setItem("poq-intro-seen","1")},3610);return()=>{clearTimeout(a);clearTimeout(b);clearTimeout(d)}},[]);
  const createCode=()=>{setCode(String(Math.floor(100000+Math.random()*900000)));setScreen("host")};
  const addQuestion=()=>{if(!questionText.trim()||opts.some(x=>!x.trim()))return;setQuestions(q=>[...q,{text:questionText,options:opts,correct}]);setQuestionText("");setOpts(["","","",""]);setCorrect(0)};
  return <main className="shell">
